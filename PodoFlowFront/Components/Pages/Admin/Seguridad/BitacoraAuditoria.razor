@@ -1,0 +1,93 @@
+﻿@page "/seguridad/bitacora"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Bitácora de auditoría</h1>
+        <p class="muted">Movimientos del sistema por fecha, módulo, usuario y resultado.</p>
+    </div>
+
+    <a class="btn-ghost" href="/seguridad">Volver</a>
+</div>
+
+<div class="card">
+    <div class="form-grid">
+        <label>
+            Buscar
+            <input class="input" @bind="busqueda" @bind:event="oninput" placeholder="Módulo, acción o detalle" />
+        </label>
+
+        <label>
+            Fecha desde
+            <InputDate class="input" @bind-Value="desde" />
+        </label>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Usuario</th>
+                    <th>Módulo</th>
+                    <th>Acción</th>
+                    <th>Resultado</th>
+                    <th>IP</th>
+                    <th>Detalle</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Filtrar())
+                {
+                    <tr>
+                        <td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.Usuario</td>
+                        <td>@item.Modulo</td>
+                        <td>@item.Accion</td>
+                        <td>
+                            <span class="badge @(item.Resultado == "Fallido" ? "danger" : "")">
+                                @item.Resultado
+                            </span>
+                        </td>
+                        <td>@item.Ip</td>
+                        <td>@item.Detalle</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<section class="privacy-banner">
+    <strong>Bitácora no editable</strong>
+    <p>
+        En una versión productiva, los usuarios operativos no deberían modificar ni eliminar
+        registros de auditoría. La bitácora debe conservar evidencia de accesos y operaciones.
+    </p>
+</section>
+
+@code {
+    private string busqueda = string.Empty;
+    private DateTime? desde = DateTime.Today.AddDays(-7);
+
+    private IEnumerable<Auditoria> Filtrar()
+    {
+        var query = Data.Auditorias.AsEnumerable();
+
+        if (desde.HasValue)
+            query = query.Where(a => a.Fecha.Date >= desde.Value.Date);
+
+        if (!string.IsNullOrWhiteSpace(busqueda))
+        {
+            var t = busqueda.ToLower();
+
+            query = query.Where(a =>
+                a.Modulo.ToLower().Contains(t) ||
+                a.Accion.ToLower().Contains(t) ||
+                a.Detalle.ToLower().Contains(t));
+        }
+
+        return query.OrderByDescending(a => a.Fecha);
+    }
+}

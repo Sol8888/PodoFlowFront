@@ -1,0 +1,154 @@
+﻿@page "/pagos"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Pagos internos</h1>
+        <p class="muted">Registro interno de pagos y servicios prestados.</p>
+    </div>
+</div>
+
+<div class="two-column">
+    <section class="card">
+        <h2>Registrar pago</h2>
+
+        <EditForm Model="@pago" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Paciente
+                <InputSelect class="input" @bind-Value="pago.PacienteId">
+                    <option value="0">Seleccione...</option>
+                    @foreach (var paciente in Data.Pacientes.Where(p => p.Estado == "Activo"))
+                    {
+                        <option value="@paciente.Id">@paciente.NombreCompleto - @paciente.NumeroDocumento</option>
+                    }
+                </InputSelect>
+            </label>
+
+            <label>
+                Servicio
+                <InputSelect class="input" @bind-Value="pago.Servicio">
+                    @foreach (var servicio in Data.Servicios)
+                    {
+                        <option value="@servicio">@servicio</option>
+                    }
+                </InputSelect>
+            </label>
+
+            <div class="form-grid">
+                <label>
+                    Fecha
+                    <InputDate class="input" @bind-Value="pago.Fecha" />
+                </label>
+
+                <label>
+                    Valor
+                    <InputNumber class="input" @bind-Value="pago.Valor" />
+                </label>
+
+                <label>
+                    Método
+                    <InputSelect class="input" @bind-Value="pago.Metodo">
+                        <option>Efectivo</option>
+                        <option>Transferencia</option>
+                        <option>Tarjeta</option>
+                        <option>Otro</option>
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Estado
+                    <InputSelect class="input" @bind-Value="pago.Estado">
+                        <option>Pagado</option>
+                        <option>Pendiente</option>
+                        <option>Anulado</option>
+                    </InputSelect>
+                </label>
+            </div>
+
+            <label>
+                Referencia
+                <InputText class="input" @bind-Value="pago.Referencia" />
+            </label>
+
+            <label>
+                Observaciones
+                <InputTextArea class="input" @bind-Value="pago.Observaciones" />
+            </label>
+
+            <div class="privacy-banner">
+                <strong>No almacenar datos de tarjeta</strong>
+                <p>
+                    Este módulo registra pagos internos. No reemplaza facturación electrónica
+                    ni debe guardar códigos de seguridad, números completos de tarjeta o credenciales bancarias.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-primary">Registrar pago</button>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Pagos registrados</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Paciente</th>
+                        <th>Servicio</th>
+                        <th>Valor</th>
+                        <th>Método</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Data.Pagos.OrderByDescending(p => p.Fecha))
+                    {
+                        var paciente = Data.GetPaciente(item.PacienteId);
+
+                        <tr>
+                            <td>@item.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@paciente?.NombreCompleto</td>
+                            <td>@item.Servicio</td>
+                            <td>USD @item.Valor.ToString("N2")</td>
+                            <td>@item.Metodo</td>
+                            <td><span class="badge">@item.Estado</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    private Pago pago = new();
+
+    protected override void OnInitialized()
+    {
+        Nuevo();
+    }
+
+    private void Nuevo()
+    {
+        pago = new Pago
+        {
+            PacienteId = Data.Pacientes.FirstOrDefault()?.Id ?? 0,
+            Fecha = DateTime.Today,
+            Servicio = Data.Servicios.First(),
+            Metodo = "Efectivo",
+            Estado = "Pagado"
+        };
+    }
+
+    private void Guardar()
+    {
+        Data.RegistrarPago(pago);
+        Nuevo();
+    }
+}

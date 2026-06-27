@@ -1,0 +1,163 @@
+﻿@page "/pacientes/nuevo"
+@page "/pacientes/editar/{Id:int}"
+@inject MockDataService Data
+@inject NavigationManager Nav
+
+<div class="page-header">
+    <div>
+        <h1>@titulo</h1>
+        <p class="muted">Formulario de registro y actualización de datos personales.</p>
+    </div>
+
+    <a class="btn-ghost" href="/pacientes">Volver</a>
+</div>
+
+<div class="card">
+    <EditForm Model="@paciente" OnValidSubmit="Guardar">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="form-grid">
+            <label>
+                Tipo de documento
+                <InputSelect class="input" @bind-Value="paciente.TipoDocumento">
+                    <option>Cédula</option>
+                    <option>Pasaporte</option>
+                    <option>RUC</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Número de identificación
+                <InputText class="input" @bind-Value="paciente.NumeroDocumento" />
+            </label>
+
+            <label>
+                Nombres
+                <InputText class="input" @bind-Value="paciente.Nombres" />
+            </label>
+
+            <label>
+                Apellidos
+                <InputText class="input" @bind-Value="paciente.Apellidos" />
+            </label>
+
+            <label>
+                Fecha de nacimiento
+                <InputDate class="input" @bind-Value="paciente.FechaNacimiento" />
+            </label>
+
+            <label>
+                Género
+                <InputSelect class="input" @bind-Value="paciente.Genero">
+                    <option>No especificado</option>
+                    <option>Femenino</option>
+                    <option>Masculino</option>
+                    <option>Otro</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Correo
+                <InputText class="input" @bind-Value="paciente.Correo" />
+            </label>
+
+            <label>
+                Celular
+                <InputText class="input" @bind-Value="paciente.Celular" />
+            </label>
+        </div>
+
+        <label>
+            Dirección
+            <InputTextArea class="input" @bind-Value="paciente.Direccion" />
+        </label>
+
+        <label>
+            Antecedentes podológicos relevantes
+            <InputTextArea class="input" @bind-Value="paciente.Antecedentes" />
+        </label>
+
+        <div class="consent-box">
+            <h3>Consentimientos por finalidad</h3>
+
+            <label class="check-line">
+                <InputCheckbox @bind-Value="paciente.ConsentimientoAtencion" />
+                <span>Atención podológica y gestión clínica.</span>
+            </label>
+
+            <label class="check-line">
+                <InputCheckbox @bind-Value="paciente.ConsentimientoRecordatorios" />
+                <span>Recordatorios de citas por correo o teléfono.</span>
+            </label>
+
+            <label class="check-line">
+                <InputCheckbox @bind-Value="paciente.ConsentimientoAnaliticaSeudonimizada" />
+                <span>Uso de datos minimizados y seudonimizados para seguimiento y fidelización.</span>
+            </label>
+        </div>
+
+        <div class="privacy-banner">
+            <strong>Protección de datos desde el diseño</strong>
+            <p>
+                El sistema debe recolectar únicamente los datos necesarios, registrar consentimiento
+                por finalidad y conservar trazabilidad de cambios. La eliminación física no se realiza
+                desde la interfaz operativa.
+            </p>
+        </div>
+
+        <div class="button-row">
+            <button type="submit" class="btn-primary">Guardar</button>
+
+            @if (paciente.Id > 0)
+            {
+                <button type="button" class="btn-danger" @onclick="DarBaja">
+                    Baja lógica
+                </button>
+            }
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private Paciente paciente = new();
+    private string titulo = "Crear paciente";
+
+    protected override void OnParametersSet()
+    {
+        if (Id.HasValue)
+        {
+            var existente = Data.GetPaciente(Id.Value);
+
+            if (existente is not null)
+            {
+                paciente = existente.Clone();
+                titulo = "Actualizar paciente";
+            }
+        }
+        else
+        {
+            paciente = new Paciente
+            {
+                ConsentimientoAtencion = true
+            };
+
+            titulo = "Crear paciente";
+        }
+    }
+
+    private void Guardar()
+    {
+        Data.SavePaciente(paciente);
+        Nav.NavigateTo("/pacientes");
+    }
+
+    private void DarBaja()
+    {
+        Data.BajaLogicaPaciente(paciente.Id);
+        Nav.NavigateTo("/pacientes");
+    }
+}

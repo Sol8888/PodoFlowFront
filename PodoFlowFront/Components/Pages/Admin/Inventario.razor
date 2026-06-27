@@ -1,0 +1,143 @@
+﻿@page "/inventario"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Inventario de insumos médicos</h1>
+        <p class="muted">Control básico de existencias, stock mínimo y alertas.</p>
+    </div>
+</div>
+
+<div class="two-column">
+    <section class="card">
+        <h2>@titulo</h2>
+
+        <EditForm Model="@insumo" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Nombre
+                <InputText class="input" @bind-Value="insumo.Nombre" />
+            </label>
+
+            <label>
+                Categoría
+                <InputSelect class="input" @bind-Value="insumo.Categoria">
+                    <option>Bioseguridad</option>
+                    <option>Curación</option>
+                    <option>Instrumental</option>
+                    <option>Producto</option>
+                    <option>Insumo médico</option>
+                </InputSelect>
+            </label>
+
+            <div class="form-grid">
+                <label>
+                    Stock actual
+                    <InputNumber class="input" @bind-Value="insumo.StockActual" />
+                </label>
+
+                <label>
+                    Stock mínimo
+                    <InputNumber class="input" @bind-Value="insumo.StockMinimo" />
+                </label>
+
+                <label>
+                    Unidad
+                    <InputText class="input" @bind-Value="insumo.Unidad" />
+                </label>
+
+                <label>
+                    Fecha de vencimiento
+                    <InputDate class="input" @bind-Value="insumo.FechaVencimiento" />
+                </label>
+            </div>
+
+            <div class="button-row">
+                <button class="btn-primary" type="submit">Guardar insumo</button>
+                <button class="btn-ghost" type="button" @onclick="Nuevo">Limpiar</button>
+            </div>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Existencias</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Insumo</th>
+                        <th>Categoría</th>
+                        <th>Stock</th>
+                        <th>Mínimo</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Data.Inventario.OrderBy(i => i.Nombre))
+                    {
+                        <tr>
+                            <td>@item.Nombre</td>
+                            <td>@item.Categoria</td>
+                            <td>@item.StockActual @item.Unidad</td>
+                            <td>@item.StockMinimo @item.Unidad</td>
+                            <td>
+                                <span class="badge @(item.Estado == "Stock bajo" ? "danger" : "")">
+                                    @item.Estado
+                                </span>
+                            </td>
+                            <td>
+                                <button type="button" @onclick="() => Editar(item)">Actualizar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="privacy-banner">
+    <strong>Trazabilidad de inventario</strong>
+    <p>
+        Todo consumo de insumos puede registrarse desde el ingreso clínico del paciente,
+        descontando stock y generando evidencia en bitácora.
+    </p>
+</section>
+
+@code {
+    private Insumo insumo = new();
+    private string titulo = "Nuevo insumo";
+
+    private void Nuevo()
+    {
+        insumo = new Insumo
+        {
+            Unidad = "unidad",
+            Categoria = "Insumo médico"
+        };
+
+        titulo = "Nuevo insumo";
+    }
+
+    protected override void OnInitialized()
+    {
+        Nuevo();
+    }
+
+    private void Editar(Insumo item)
+    {
+        insumo = item.Clone();
+        titulo = "Actualizar insumo";
+    }
+
+    private void Guardar()
+    {
+        Data.SaveInsumo(insumo);
+        Nuevo();
+    }
+}

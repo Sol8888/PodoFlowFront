@@ -1,0 +1,161 @@
+﻿@page "/historial-clinico/{PacienteId:int}/nuevo-ingreso"
+@inject MockDataService Data
+@inject NavigationManager Nav
+
+<div class="page-header">
+    <div>
+        <h1>Nuevo ingreso clínico</h1>
+        <p class="muted">@paciente?.NombreCompleto</p>
+    </div>
+
+    <a class="btn-ghost" href="/historial-clinico/@PacienteId">Volver</a>
+</div>
+
+@if (paciente is null)
+{
+    <div class="card">
+        <p>Paciente no encontrado.</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <EditForm Model="@ingreso" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Fecha
+                <InputDate class="input" @bind-Value="ingreso.Fecha" />
+            </label>
+
+            <label>
+                Motivo de consulta
+                <InputTextArea class="input" @bind-Value="ingreso.MotivoConsulta" />
+            </label>
+
+            <label>
+                Diagnóstico referencial
+                <InputTextArea class="input" @bind-Value="ingreso.DiagnosticoReferencial" />
+            </label>
+
+            <label>
+                Lo realizado en consulta
+                <InputTextArea class="input" @bind-Value="ingreso.ProcedimientoRealizado" />
+            </label>
+
+            <label>
+                Observaciones
+                <InputTextArea class="input" @bind-Value="ingreso.Observaciones" />
+            </label>
+
+            <div class="card soft-card">
+                <h3>Insumos usados en el paciente</h3>
+
+                <div class="form-grid">
+                    <label>
+                        Insumo
+                        <select class="input" @bind="insumoSeleccionadoId">
+                            @foreach (var insumo in Data.Inventario)
+                            {
+                                <option value="@insumo.Id">@insumo.Nombre (@insumo.StockActual @insumo.Unidad)</option>
+                            }
+                        </select>
+                    </label>
+
+                    <label>
+                        Cantidad
+                        <input class="input" type="number" min="0" step="0.1" @bind="cantidadUsada" />
+                    </label>
+                </div>
+
+                <button type="button" class="btn-small" @onclick="AgregarInsumo">Agregar insumo</button>
+
+                @if (ingreso.InsumosUsados.Any())
+                {
+                    <ul class="selected-list">
+                        @foreach (var uso in ingreso.InsumosUsados)
+                        {
+                            <li>@uso.Cantidad @uso.Unidad de @uso.InsumoNombre</li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="card soft-card">
+                <h3>Imágenes de evolución</h3>
+                <InputFile OnChange="CargarImagenes" multiple />
+
+                @if (ingreso.Imagenes.Any())
+                {
+                    <div class="image-chips">
+                        @foreach (var img in ingreso.Imagenes)
+                        {
+                            <span>@img</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="privacy-banner">
+                <strong>Datos sensibles de salud</strong>
+                <p>
+                    Las imágenes y observaciones clínicas deben almacenarse con acceso restringido,
+                    trazabilidad y finalidad clínica. No deben enviarse a servicios externos de IA.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-primary">Guardar ingreso clínico</button>
+        </EditForm>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int PacienteId { get; set; }
+
+    private Paciente? paciente;
+    private IngresoClinico ingreso = new();
+    private int insumoSeleccionadoId;
+    private decimal cantidadUsada = 1;
+
+    protected override void OnInitialized()
+    {
+        paciente = Data.GetPaciente(PacienteId);
+        ingreso.PacienteId = PacienteId;
+
+        insumoSeleccionadoId = Data.Inventario.FirstOrDefault()?.Id ?? 0;
+    }
+
+    private void AgregarInsumo()
+    {
+        var insumo = Data.GetInsumo(insumoSeleccionadoId);
+
+        if (insumo is null || cantidadUsada <= 0)
+            return;
+
+        ingreso.InsumosUsados.Add(new UsoInsumo
+        {
+            InsumoId = insumo.Id,
+            InsumoNombre = insumo.Nombre,
+            Cantidad = cantidadUsada,
+            Unidad = insumo.Unidad
+        });
+    }
+
+    private Task CargarImagenes(InputFileChangeEventArgs e)
+    {
+        foreach (var archivo in e.GetMultipleFiles())
+        {
+            ingreso.Imagenes.Add(archivo.Name);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void Guardar()
+    {
+        Data.AddIngreso(ingreso);
+        Nav.NavigateTo($"/historial-clinico/{PacienteId}");
+    }
+}

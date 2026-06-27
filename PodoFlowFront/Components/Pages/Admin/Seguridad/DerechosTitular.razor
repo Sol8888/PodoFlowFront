@@ -1,0 +1,148 @@
+﻿@page "/seguridad/derechos-titular"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Solicitudes de derechos del titular</h1>
+        <p class="muted">Registro, seguimiento, respuesta y cierre de solicitudes LOPDP.</p>
+    </div>
+
+    <a class="btn-ghost" href="/seguridad">Volver</a>
+</div>
+
+<div class="two-column">
+    <section class="card">
+        <h2>Nueva solicitud</h2>
+
+        <EditForm Model="@solicitud" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Paciente relacionado
+                <select class="input" @bind="pacienteSeleccionadoId">
+                    <option value="0">No especificado</option>
+                    @foreach (var paciente in Data.Pacientes.Where(p => p.Estado == "Activo"))
+                    {
+                        <option value="@paciente.Id">@paciente.NombreCompleto - @paciente.NumeroDocumento</option>
+                    }
+                </select>
+            </label>
+
+            <label>
+                Derecho solicitado
+                <InputSelect class="input" @bind-Value="solicitud.TipoDerecho">
+                    <option>Información</option>
+                    <option>Acceso</option>
+                    <option>Consulta</option>
+                    <option>Rectificación</option>
+                    <option>Actualización</option>
+                    <option>Eliminación</option>
+                    <option>Oposición</option>
+                    <option>Suspensión</option>
+                    <option>Portabilidad</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Fecha de recepción
+                <InputDate class="input" @bind-Value="solicitud.FechaRecepcion" />
+            </label>
+
+            <label>
+                Estado
+                <InputSelect class="input" @bind-Value="solicitud.Estado">
+                    <option>Recibida</option>
+                    <option>En revisión</option>
+                    <option>Respondida</option>
+                    <option>Cerrada</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Descripción
+                <InputTextArea class="input" @bind-Value="solicitud.Descripcion" />
+            </label>
+
+            <label>
+                Respuesta emitida
+                <InputTextArea class="input" @bind-Value="solicitud.RespuestaEmitida" />
+            </label>
+
+            <div class="privacy-banner">
+                <strong>Revisión humana</strong>
+                <p>
+                    Las solicitudes sobre datos clínicos o eliminación no deben resolverse de forma automática.
+                    Se recomienda revisión humana y, cuando aplique, baja lógica o restricción del tratamiento.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-primary">Registrar solicitud</button>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Seguimiento de solicitudes</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Paciente</th>
+                        <th>Derecho</th>
+                        <th>Estado</th>
+                        <th>Responsable</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Data.SolicitudesDerechos.OrderByDescending(s => s.FechaRecepcion))
+                    {
+                        var paciente = item.PacienteId.HasValue
+                            ? Data.GetPaciente(item.PacienteId.Value)
+                            : null;
+
+                        <tr>
+                            <td>@item.FechaRecepcion.ToString("dd/MM/yyyy")</td>
+                            <td>@(paciente?.NombreCompleto ?? "No especificado")</td>
+                            <td>@item.TipoDerecho</td>
+                            <td><span class="badge">@item.Estado</span></td>
+                            <td>@item.ResponsableAtencion</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@code {
+    private SolicitudDerecho solicitud = new();
+    private int pacienteSeleccionadoId;
+
+    protected override void OnInitialized()
+    {
+        Nueva();
+    }
+
+    private void Nueva()
+    {
+        solicitud = new SolicitudDerecho
+        {
+            FechaRecepcion = DateTime.Today,
+            TipoDerecho = "Acceso",
+            Estado = "Recibida",
+            ResponsableAtencion = "Podóloga / Administradora"
+        };
+
+        pacienteSeleccionadoId = 0;
+    }
+
+    private void Guardar()
+    {
+        solicitud.PacienteId = pacienteSeleccionadoId == 0 ? null : pacienteSeleccionadoId;
+        Data.RegistrarSolicitudDerecho(solicitud);
+        Nueva();
+    }
+}

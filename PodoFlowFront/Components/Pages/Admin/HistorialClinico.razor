@@ -1,0 +1,42 @@
+﻿@page "/historial-clinico"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Historial clínico</h1>
+        <p class="muted">Busque un paciente por cédula o seleccione uno del listado.</p>
+    </div>
+</div>
+
+<div class="card">
+    <label>
+        Buscar paciente
+        <input class="input" @bind="busqueda" @bind:event="oninput" placeholder="Cédula, nombre o apellido" />
+    </label>
+
+    <div class="patient-list">
+        @foreach (var paciente in Data.BuscarPacientes(busqueda))
+        {
+            <div class="patient-row">
+                <div>
+                    <strong>@paciente.NombreCompleto</strong>
+                    <p>@paciente.TipoDocumento @paciente.NumeroDocumento · @paciente.Celular</p>
+                </div>
+
+                <a class="btn-small" href="/historial-clinico/@paciente.Id">Abrir historial</a>
+            </div>
+        }
+    </div>
+</div>
+
+<section class="privacy-banner">
+    <strong>Acceso restringido</strong>
+    <p>
+        El historial clínico contiene datos sensibles de salud. El acceso debe estar limitado
+        al rol autorizado y cada consulta debe quedar registrada en la bitácora.
+    </p>
+</section>
+
+@code {
+    private string busqueda = string.Empty;
+}

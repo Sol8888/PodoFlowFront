@@ -1,0 +1,146 @@
+﻿@page "/seguridad/incidentes"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Incidentes de seguridad</h1>
+        <p class="muted">Registro de eventos que pueden afectar datos personales o clínicos.</p>
+    </div>
+
+    <a class="btn-ghost" href="/seguridad">Volver</a>
+</div>
+
+<div class="two-column">
+    <section class="card">
+        <h2>Registrar incidente</h2>
+
+        <EditForm Model="@incidente" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Fecha
+                <InputDate class="input" @bind-Value="incidente.Fecha" />
+            </label>
+
+            <label>
+                Tipo de evento
+                <InputText class="input" @bind-Value="incidente.TipoEvento" placeholder="Ej: acceso no autorizado" />
+            </label>
+
+            <label>
+                Módulo afectado
+                <InputSelect class="input" @bind-Value="incidente.ModuloAfectado">
+                    <option>Autenticación</option>
+                    <option>Pacientes</option>
+                    <option>Historial clínico</option>
+                    <option>Citas</option>
+                    <option>Inventario</option>
+                    <option>Pagos</option>
+                    <option>Infraestructura</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Nivel de riesgo
+                <InputSelect class="input" @bind-Value="incidente.NivelRiesgo">
+                    <option>Bajo</option>
+                    <option>Medio</option>
+                    <option>Alto</option>
+                    <option>Crítico</option>
+                </InputSelect>
+            </label>
+
+            <label>
+                Datos comprometidos o potencialmente afectados
+                <InputTextArea class="input" @bind-Value="incidente.DatosPotencialmenteAfectados" />
+            </label>
+
+            <label>
+                Acciones de contención
+                <InputTextArea class="input" @bind-Value="incidente.AccionesContencion" />
+            </label>
+
+            <label>
+                Estado
+                <InputSelect class="input" @bind-Value="incidente.Estado">
+                    <option>Abierto</option>
+                    <option>En revisión</option>
+                    <option>Contenido</option>
+                    <option>Cerrado</option>
+                </InputSelect>
+            </label>
+
+            <button type="submit" class="btn-primary">Registrar incidente</button>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Incidentes registrados</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Evento</th>
+                        <th>Módulo</th>
+                        <th>Riesgo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Data.Incidentes.OrderByDescending(i => i.Fecha))
+                    {
+                        <tr>
+                            <td>@item.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@item.TipoEvento</td>
+                            <td>@item.ModuloAfectado</td>
+                            <td>
+                                <span class="badge @(item.NivelRiesgo is "Alto" or "Crítico" ? "danger" : "")">
+                                    @item.NivelRiesgo
+                                </span>
+                            </td>
+                            <td>@item.Estado</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="privacy-banner">
+    <strong>Gestión de incidentes</strong>
+    <p>
+        El registro debe documentar fecha, tipo de evento, módulo afectado, datos potencialmente
+        comprometidos, impacto preliminar, acciones de contención, responsable y estado.
+    </p>
+</section>
+
+@code {
+    private IncidenteSeguridad incidente = new();
+
+    protected override void OnInitialized()
+    {
+        Nuevo();
+    }
+
+    private void Nuevo()
+    {
+        incidente = new IncidenteSeguridad
+        {
+            Fecha = DateTime.Today,
+            ModuloAfectado = "Autenticación",
+            NivelRiesgo = "Medio",
+            Estado = "Abierto"
+        };
+    }
+
+    private void Guardar()
+    {
+        Data.RegistrarIncidente(incidente);
+        Nuevo();
+    }
+}

@@ -1,0 +1,43 @@
+﻿@inherits LayoutComponentBase
+
+<div class="admin-shell">
+    <aside class="sidebar">
+        <a href="/dashboard" class="brand admin-brand">
+            <span class="brand-icon">🦶</span>
+            <span>
+                <strong>PodoFlow</strong>
+                <b>TODO PIE</b>
+            </span>
+        </a>
+
+        <nav class="side-nav">
+            <NavLink href="/dashboard">Dashboard</NavLink>
+            <NavLink href="/pacientes">Pacientes</NavLink>
+            <NavLink href="/historial-clinico">Historial clínico</NavLink>
+            <NavLink href="/agenda-citas">Agendamiento</NavLink>
+            <NavLink href="/inventario">Inventario</NavLink>
+            <NavLink href="/pagos">Pagos</NavLink>
+            <NavLink href="/seguridad">Seguridad LOPDP</NavLink>
+        </nav>
+
+        <div class="security-note">
+            <strong>Protección de datos</strong>
+            <p>Acceso interno con trazabilidad, mínimo privilegio y registro de operaciones.</p>
+        </div>
+    </aside>
+
+    <section class="admin-content">
+        <header class="admin-topbar">
+            <div>
+                <span class="eyebrow">Prototipo de alta fidelidad</span>
+                <strong>Centro Podológico TODO PIE</strong>
+            </div>
+
+            <a class="btn-ghost" href="/">Salir</a>
+        </header>
+
+        <main class="content">
+            @Body
+        </main>
+    </section>
+</div>

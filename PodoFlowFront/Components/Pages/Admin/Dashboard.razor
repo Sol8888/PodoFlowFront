@@ -1,0 +1,127 @@
+﻿@page "/dashboard"
+@inject MockDataService Data
+
+<h1>Dashboard principal</h1>
+<p class="muted">
+    Resumen operativo del Centro Podológico TODO PIE.
+</p>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <span>Citas de hoy</span>
+        <strong>@Data.CitasHoy().Count()</strong>
+        <small>Agenda diaria</small>
+    </div>
+
+    <div class="kpi-card">
+        <span>Pacientes activos</span>
+        <strong>@Data.Pacientes.Count(p => p.Estado == "Activo")</strong>
+        <small>Registros vigentes</small>
+    </div>
+
+    <div class="kpi-card danger">
+        <span>Stock bajo</span>
+        <strong>@Data.StockBajo().Count()</strong>
+        <small>Requiere reposición</small>
+    </div>
+
+    <div class="kpi-card">
+        <span>Solicitudes LOPDP</span>
+        <strong>@Data.SolicitudesDerechos.Count</strong>
+        <small>Derechos del titular</small>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="card">
+        <div class="card-header">
+            <h2>Calendario de citas de hoy</h2>
+            <a class="btn-small" href="/agenda-citas">Ver agenda</a>
+        </div>
+
+        @if (!Data.CitasHoy().Any())
+        {
+            <p class="muted">No hay citas registradas para hoy.</p>
+        }
+        else
+        {
+            <div class="timeline">
+                @foreach (var cita in Data.CitasHoy())
+                {
+                    var paciente = Data.GetPaciente(cita.PacienteId);
+
+                    <div class="timeline-item">
+                        <strong>@cita.Hora</strong>
+                        <div>
+                            <h3>@paciente?.NombreCompleto</h3>
+                            <p>@cita.Servicio · @cita.Modalidad · @cita.Estado</p>
+                            <a href="/historial-clinico/@cita.PacienteId">Abrir historial</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Pacientes de hoy</h2>
+            <a class="btn-small" href="/pacientes">Pacientes</a>
+        </div>
+
+        <div class="patient-list">
+            @foreach (var cita in Data.CitasHoy())
+            {
+                var paciente = Data.GetPaciente(cita.PacienteId);
+
+                <div class="patient-row">
+                    <span>@paciente?.NombreCompleto</span>
+                    <a href="/historial-clinico/@cita.PacienteId">Historial</a>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Stock bajo</h2>
+            <a class="btn-small" href="/inventario">Inventario</a>
+        </div>
+
+        @foreach (var insumo in Data.StockBajo())
+        {
+            <div class="stock-row">
+                <div>
+                    <strong>@insumo.Nombre</strong>
+                    <p>@insumo.StockActual @insumo.Unidad disponibles</p>
+                </div>
+                <span class="badge danger">Bajo</span>
+            </div>
+        }
+    </section>
+</div>
+
+<section class="section">
+    <div class="section-title">
+        <span class="eyebrow">Accesos rápidos</span>
+        <h2>Módulos del sistema</h2>
+    </div>
+
+    <div class="module-grid">
+        <a href="/pacientes" class="module-card">👤 Pacientes</a>
+        <a href="/historial-clinico" class="module-card">📋 Historial clínico</a>
+        <a href="/agenda-citas" class="module-card">📅 Agendamiento</a>
+        <a href="/inventario" class="module-card">📦 Inventario</a>
+        <a href="/pagos" class="module-card">💳 Pagos</a>
+        <a href="/seguridad" class="module-card">🔐 Seguridad LOPDP</a>
+    </div>
+</section>
+
+<section class="privacy-banner">
+    <strong>Aviso LOPDP</strong>
+    <p>
+        El dashboard evita mostrar diagnósticos o tratamientos de forma innecesaria.
+        La información clínica detallada se consulta únicamente desde el historial del paciente
+        y queda registrada en auditoría.
+    </p>
+</section>

@@ -1,0 +1,141 @@
+﻿@page "/sacar-cita/modalidad"
+@layout PublicLayout
+@inject MockDataService Data
+@inject NavigationManager Nav
+
+<section class="page-center">
+    <div class="wizard-card">
+        <div class="stepper">
+            <span>1</span>
+            <span class="active">2</span>
+            <span>3</span>
+        </div>
+
+        <h1>Modalidad y fecha de cita</h1>
+
+        <div class="patient-summary">
+            <strong>@Data.SolicitudCita.NombrePaciente</strong>
+            <span>@Data.SolicitudCita.TipoDocumento: @Data.SolicitudCita.NumeroDocumento</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert-error">@error</div>
+        }
+
+        <EditForm Model="@Data.SolicitudCita" OnValidSubmit="Confirmar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="form-grid">
+                <label>
+                    Servicio solicitado
+                    <InputSelect class="input" @bind-Value="Data.SolicitudCita.Servicio">
+                        @foreach (var servicio in Data.Servicios)
+                        {
+                            <option value="@servicio">@servicio</option>
+                        }
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Modalidad
+                    <InputSelect class="input" @bind-Value="Data.SolicitudCita.Modalidad">
+                        <option>Consultorio</option>
+                        <option>Domicilio</option>
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Fecha
+                    <InputDate class="input" @bind-Value="Data.SolicitudCita.Fecha" />
+                </label>
+
+                <label>
+                    Hora
+                    <InputText class="input" @bind-Value="Data.SolicitudCita.Hora" placeholder="09:00" />
+                </label>
+            </div>
+
+            @if (Data.SolicitudCita.Modalidad == "Domicilio")
+            {
+                <div class="card soft-card">
+                    <h3>Domicilio del paciente</h3>
+
+                    @if (!string.IsNullOrWhiteSpace(Data.SolicitudCita.DomicilioRegistrado))
+                    {
+                        <p class="muted">
+                            Dirección registrada: <strong>@Data.SolicitudCita.DomicilioRegistrado</strong>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="muted">
+                            No existe dirección registrada. Ingrese el domicilio para la visita.
+                        </p>
+                    }
+
+                    <label>
+                        Dirección para atención a domicilio
+                        <InputTextArea class="input" @bind-Value="Data.SolicitudCita.DireccionDomicilio" />
+                    </label>
+                </div>
+            }
+
+            <label>
+                Observaciones para la cita
+                <InputTextArea class="input" @bind-Value="Data.SolicitudCita.Observaciones" />
+            </label>
+
+            <label class="check-line">
+                <InputCheckbox @bind-Value="Data.SolicitudCita.AceptaAvisoPrivacidad" />
+                <span>
+                    Acepto el aviso de privacidad para el registro de mi solicitud de cita.
+                </span>
+            </label>
+
+            <div class="privacy-banner">
+                <strong>Minimización de datos</strong>
+                <p>
+                    En esta pantalla solo se solicita información necesaria para coordinar la cita.
+                    No se solicitan diagnósticos ni datos clínicos sensibles en el flujo público.
+                </p>
+            </div>
+
+            <div class="button-row">
+                <button type="button" class="btn-ghost" @onclick='() => Nav.NavigateTo("/sacar-cita")'>
+                    Volver
+                </button>
+
+                <button type="submit" class="btn-primary">
+                    Confirmar cita
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</section>
+
+@code {
+    private string error = string.Empty;
+
+    private void Confirmar()
+    {
+        error = string.Empty;
+
+        if (!Data.SolicitudCita.AceptaAvisoPrivacidad)
+        {
+            error = "Debe aceptar el aviso de privacidad para registrar la solicitud.";
+            return;
+        }
+
+        if (Data.SolicitudCita.Modalidad == "Domicilio" &&
+            string.IsNullOrWhiteSpace(Data.SolicitudCita.DireccionDomicilio))
+        {
+            error = "Para atención a domicilio debe ingresar la dirección.";
+            return;
+        }
+
+        Data.CrearCitaPublica();
+        Nav.NavigateTo("/sacar-cita/confirmacion");
+    }
+}

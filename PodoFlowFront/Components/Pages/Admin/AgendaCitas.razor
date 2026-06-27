@@ -1,0 +1,171 @@
+﻿@page "/agenda-citas"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Agendamiento de citas</h1>
+        <p class="muted">Crear, modificar o eliminar citas del calendario.</p>
+    </div>
+</div>
+
+<div class="two-column">
+    <section class="card">
+        <h2>@formTitle</h2>
+
+        <EditForm Model="@cita" OnValidSubmit="Guardar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Paciente
+                <InputSelect class="input" @bind-Value="cita.PacienteId">
+                    <option value="0">Seleccione...</option>
+                    @foreach (var paciente in Data.Pacientes.Where(p => p.Estado == "Activo"))
+                    {
+                        <option value="@paciente.Id">@paciente.NombreCompleto - @paciente.NumeroDocumento</option>
+                    }
+                </InputSelect>
+            </label>
+
+            <div class="form-grid">
+                <label>
+                    Fecha
+                    <InputDate class="input" @bind-Value="cita.Fecha" />
+                </label>
+
+                <label>
+                    Hora
+                    <InputText class="input" @bind-Value="cita.Hora" />
+                </label>
+
+                <label>
+                    Modalidad
+                    <InputSelect class="input" @bind-Value="cita.Modalidad">
+                        <option>Consultorio</option>
+                        <option>Domicilio</option>
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Estado
+                    <InputSelect class="input" @bind-Value="cita.Estado">
+                        <option>Solicitada</option>
+                        <option>Confirmada</option>
+                        <option>Atendida</option>
+                        <option>Cancelada</option>
+                        <option>Reprogramada</option>
+                    </InputSelect>
+                </label>
+            </div>
+
+            <label>
+                Servicio
+                <InputSelect class="input" @bind-Value="cita.Servicio">
+                    @foreach (var servicio in Data.Servicios)
+                    {
+                        <option value="@servicio">@servicio</option>
+                    }
+                </InputSelect>
+            </label>
+
+            <label>
+                Dirección de atención
+                <InputTextArea class="input" @bind-Value="cita.DireccionAtencion" />
+            </label>
+
+            <label>
+                Observaciones
+                <InputTextArea class="input" @bind-Value="cita.Observaciones" />
+            </label>
+
+            <div class="button-row">
+                <button class="btn-primary" type="submit">Guardar cita</button>
+                <button class="btn-ghost" type="button" @onclick="Nuevo">Limpiar</button>
+            </div>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Calendario de citas</h2>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Paciente</th>
+                        <th>Servicio</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Data.CitasOrdenadas())
+                    {
+                        var paciente = Data.GetPaciente(item.PacienteId);
+
+                        <tr>
+                            <td>@item.FechaTexto</td>
+                            <td>@paciente?.NombreCompleto</td>
+                            <td>@item.Servicio</td>
+                            <td><span class="badge">@item.Estado</span></td>
+                            <td class="table-actions">
+                                <button type="button" @onclick="() => Editar(item)">Modificar</button>
+                                <button type="button" class="link-danger" @onclick="() => Eliminar(item.Id)">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="privacy-banner">
+    <strong>Recordatorios seguros</strong>
+    <p>
+        Los recordatorios de cita deben limitarse a fecha, hora, modalidad y contacto.
+        No deben incluir diagnósticos, tratamientos ni información clínica sensible.
+    </p>
+</section>
+
+@code {
+    private Cita cita = new();
+    private string formTitle = "Nueva cita";
+
+    protected override void OnInitialized()
+    {
+        Nuevo();
+    }
+
+    private void Nuevo()
+    {
+        cita = new Cita
+        {
+            PacienteId = Data.Pacientes.FirstOrDefault()?.Id ?? 0,
+            Fecha = DateTime.Today,
+            Hora = "09:00",
+            Servicio = Data.Servicios.First()
+        };
+
+        formTitle = "Nueva cita";
+    }
+
+    private void Editar(Cita item)
+    {
+        cita = item.Clone();
+        formTitle = "Modificar cita";
+    }
+
+    private void Guardar()
+    {
+        Data.SaveCita(cita);
+        Nuevo();
+    }
+
+    private void Eliminar(int id)
+    {
+        Data.DeleteCita(id);
+    }
+}

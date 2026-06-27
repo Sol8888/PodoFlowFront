@@ -1,0 +1,78 @@
+﻿@page "/login"
+@layout PublicLayout
+@inject NavigationManager Nav
+@inject MockDataService Data
+
+<section class="auth-page">
+    <div class="auth-card">
+        <span class="eyebrow">Acceso interno</span>
+        <h1>Iniciar sesión</h1>
+        <p class="muted">
+            Ingreso exclusivo para Podóloga / Administradora.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert-error">@error</div>
+        }
+
+        <EditForm Model="@login" OnValidSubmit="Ingresar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Usuario
+                <InputText class="input" @bind-Value="login.Usuario" />
+            </label>
+
+            <label>
+                Contraseña
+                <InputText class="input" type="password" @bind-Value="login.Password" />
+            </label>
+
+            <button class="btn-primary full" type="submit">Iniciar sesión</button>
+        </EditForm>
+
+        <div class="login-hint">
+            <strong>Demo:</strong>
+            usuario: admin@todopie.ec · contraseña: 123456
+        </div>
+
+        <div class="privacy-banner">
+            <strong>Seguridad por defecto</strong>
+            <p>
+                Este flujo simula autenticación con contraseña y segundo factor TOTP.
+                En producción debe aplicarse bloqueo por intentos fallidos, roles y bitácora.
+            </p>
+        </div>
+    </div>
+</section>
+
+@code {
+    private LoginModel login = new();
+    private string error = string.Empty;
+
+    private void Ingresar()
+    {
+        error = string.Empty;
+
+        if (login.Usuario == "admin@todopie.ec" && login.Password == "123456")
+        {
+            Data.AddAudit("Autenticación", "Credenciales válidas", "Usuario pasó a validación TOTP.");
+            Nav.NavigateTo("/codigo-autenticacion");
+            return;
+        }
+
+        Data.AddAudit("Autenticación", "Intento fallido", "Credenciales inválidas.", "Fallido");
+        error = "Usuario o contraseña incorrectos.";
+    }
+
+    private class LoginModel
+    {
+        [Required(ErrorMessage = "Ingrese el usuario.")]
+        public string Usuario { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Ingrese la contraseña.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

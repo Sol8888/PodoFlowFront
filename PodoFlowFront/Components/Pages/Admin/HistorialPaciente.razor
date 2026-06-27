@@ -1,0 +1,110 @@
+﻿@page "/historial-clinico/{Id:int}"
+@inject MockDataService Data
+
+@if (paciente is null)
+{
+    <div class="card">
+        <h1>Paciente no encontrado</h1>
+        <a class="btn-primary" href="/historial-clinico">Volver</a>
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <div>
+            <h1>Historial clínico</h1>
+            <p class="muted">@paciente.NombreCompleto · @paciente.TipoDocumento @paciente.NumeroDocumento</p>
+        </div>
+
+        <div class="button-row">
+            <a class="btn-ghost" href="/historial-clinico">Volver</a>
+            <a class="btn-primary" href="/historial-clinico/@Id/nuevo-ingreso">Nuevo ingreso</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Datos relevantes</h2>
+
+        <div class="detail-grid">
+            <p><strong>Celular:</strong> @paciente.Celular</p>
+            <p><strong>Correo:</strong> @paciente.Correo</p>
+            <p><strong>Dirección:</strong> @paciente.Direccion</p>
+            <p><strong>Antecedentes:</strong> @paciente.Antecedentes</p>
+        </div>
+    </div>
+
+    <section class="history-list">
+        @if (!Data.GetIngresos(Id).Any())
+        {
+            <div class="card">
+                <p class="muted">No existen ingresos clínicos registrados.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var ingreso in Data.GetIngresos(Id))
+            {
+                <article class="card history-card">
+                    <div class="card-header">
+                        <h2>@ingreso.Fecha.ToString("dd/MM/yyyy")</h2>
+                        <span class="badge">Atención podológica</span>
+                    </div>
+
+                    <p><strong>Motivo:</strong> @ingreso.MotivoConsulta</p>
+                    <p><strong>Diagnóstico referencial:</strong> @ingreso.DiagnosticoReferencial</p>
+                    <p><strong>Procedimiento:</strong> @ingreso.ProcedimientoRealizado</p>
+                    <p><strong>Observaciones:</strong> @ingreso.Observaciones</p>
+
+                    @if (ingreso.InsumosUsados.Any())
+                    {
+                        <h3>Insumos usados</h3>
+
+                        <ul>
+                            @foreach (var insumo in ingreso.InsumosUsados)
+                            {
+                                <li>@insumo.Cantidad @insumo.Unidad de @insumo.InsumoNombre</li>
+                            }
+                        </ul>
+                    }
+
+                    @if (ingreso.Imagenes.Any())
+                    {
+                        <h3>Imágenes adjuntas</h3>
+
+                        <div class="image-chips">
+                            @foreach (var img in ingreso.Imagenes)
+                            {
+                                <span>@img</span>
+                            }
+                        </div>
+                    }
+                </article>
+            }
+        }
+    </section>
+
+    <section class="privacy-banner">
+        <strong>Conservación del historial</strong>
+        <p>
+            Los registros clínicos no se eliminan físicamente desde la interfaz. Se conserva
+            la trazabilidad para proteger la continuidad de atención y el cumplimiento normativo.
+        </p>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Paciente? paciente;
+
+    protected override void OnParametersSet()
+    {
+        paciente = Data.GetPaciente(Id);
+
+        if (paciente is not null)
+        {
+            Data.AddAudit("Historial clínico", "Consulta", $"Consulta del historial del paciente {paciente.NumeroDocumento}.");
+        }
+    }
+}

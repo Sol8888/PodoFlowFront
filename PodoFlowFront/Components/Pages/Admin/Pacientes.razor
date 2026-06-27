@@ -1,0 +1,62 @@
+﻿@page "/pacientes"
+@inject MockDataService Data
+
+<div class="page-header">
+    <div>
+        <h1>Pacientes</h1>
+        <p class="muted">Consulta, búsqueda y gestión de pacientes.</p>
+    </div>
+
+    <a class="btn-primary" href="/pacientes/nuevo">Crear paciente</a>
+</div>
+
+<div class="card">
+    <label>
+        Buscar por cédula, nombre o apellido
+        <input class="input" @bind="busqueda" @bind:event="oninput" placeholder="Ejemplo: 1723456789" />
+    </label>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Identificación</th>
+                    <th>Paciente</th>
+                    <th>Celular</th>
+                    <th>Correo</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var paciente in Data.BuscarPacientes(busqueda))
+                {
+                    <tr>
+                        <td>@paciente.TipoDocumento @paciente.NumeroDocumento</td>
+                        <td>@paciente.NombreCompleto</td>
+                        <td>@paciente.Celular</td>
+                        <td>@paciente.Correo</td>
+                        <td><span class="badge">@paciente.Estado</span></td>
+                        <td class="table-actions">
+                            <a href="/pacientes/editar/@paciente.Id">Actualizar</a>
+                            <a href="/historial-clinico/@paciente.Id">Historial</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<section class="privacy-banner">
+    <strong>Control de duplicidad</strong>
+    <p>
+        El número de identificación funciona como dato principal de búsqueda para evitar
+        registros duplicados y facilitar la continuidad de atención.
+    </p>
+</section>
+
+@code {
+    private string busqueda = string.Empty;
+}

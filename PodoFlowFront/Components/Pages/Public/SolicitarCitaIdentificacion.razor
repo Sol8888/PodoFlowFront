@@ -1,0 +1,71 @@
+﻿@page "/sacar-cita"
+@layout PublicLayout
+@inject MockDataService Data
+@inject NavigationManager Nav
+
+<section class="page-center">
+    <div class="wizard-card">
+        <div class="stepper">
+            <span class="active">1</span>
+            <span>2</span>
+            <span>3</span>
+        </div>
+
+        <h1>Solicitud de cita</h1>
+        <p class="muted">
+            Ingrese el tipo y número de documento para iniciar el proceso de agendamiento.
+        </p>
+
+        <EditForm Model="@Data.SolicitudCita" OnValidSubmit="Continuar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="form-grid">
+                <label>
+                    Tipo de documento
+                    <InputSelect class="input" @bind-Value="Data.SolicitudCita.TipoDocumento">
+                        <option>Cédula</option>
+                        <option>Pasaporte</option>
+                        <option>RUC</option>
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Número de identificación
+                    <InputText class="input" @bind-Value="Data.SolicitudCita.NumeroDocumento" />
+                </label>
+            </div>
+
+            <div class="privacy-banner">
+                <strong>Uso de datos personales</strong>
+                <p>
+                    Estos datos se solicitan para verificar si el paciente ya existe y evitar
+                    duplicidad de registros. No se muestran datos clínicos en este flujo público.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-primary full">Continuar</button>
+        </EditForm>
+    </div>
+</section>
+
+@code {
+    private void Continuar()
+    {
+        var paciente = Data.FindPacienteByDocumento(Data.SolicitudCita.NumeroDocumento);
+
+        if (paciente is not null)
+        {
+            Data.SolicitudCita.NombrePaciente = paciente.NombreCompleto;
+            Data.SolicitudCita.DomicilioRegistrado = paciente.Direccion;
+            Data.SolicitudCita.DireccionDomicilio = paciente.Direccion;
+        }
+        else
+        {
+            Data.SolicitudCita.NombrePaciente = "Paciente nuevo";
+            Data.SolicitudCita.DomicilioRegistrado = string.Empty;
+        }
+
+        Nav.NavigateTo("/sacar-cita/modalidad");
+    }
+}

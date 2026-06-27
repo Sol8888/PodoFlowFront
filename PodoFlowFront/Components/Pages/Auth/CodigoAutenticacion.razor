@@ -1,0 +1,60 @@
+﻿@page "/codigo-autenticacion"
+@layout PublicLayout
+@inject NavigationManager Nav
+@inject MockDataService Data
+
+<section class="auth-page">
+    <div class="auth-card">
+        <span class="eyebrow">Segundo factor</span>
+        <h1>Código de autenticación</h1>
+        <p class="muted">
+            Ingrese el código TOTP generado por la aplicación autenticadora.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert-error">@error</div>
+        }
+
+        <EditForm Model="@model" OnValidSubmit="Validar">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <label>
+                Código de 6 dígitos
+                <InputText class="input code-input" maxlength="6" @bind-Value="model.Codigo" />
+            </label>
+
+            <button class="btn-primary full" type="submit">Validar y entrar</button>
+        </EditForm>
+
+        <div class="login-hint">
+            <strong>Demo:</strong> código 123456
+        </div>
+    </div>
+</section>
+
+@code {
+    private CodigoModel model = new();
+    private string error = string.Empty;
+
+    private void Validar()
+    {
+        if (model.Codigo == "123456")
+        {
+            Data.AddAudit("Autenticación", "TOTP correcto", "Inicio de sesión completado.");
+            Nav.NavigateTo("/dashboard");
+            return;
+        }
+
+        Data.AddAudit("Autenticación", "TOTP fallido", "Código de autenticación incorrecto.", "Fallido");
+        error = "Código incorrecto.";
+    }
+
+    private class CodigoModel
+    {
+        [Required(ErrorMessage = "Ingrese el código.")]
+        [StringLength(6, MinimumLength = 6, ErrorMessage = "El código debe tener 6 dígitos.")]
+        public string Codigo { get; set; } = string.Empty;
+    }
+}

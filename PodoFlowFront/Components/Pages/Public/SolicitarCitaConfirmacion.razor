@@ -1,0 +1,46 @@
+﻿@page "/sacar-cita/confirmacion"
+@layout PublicLayout
+@inject MockDataService Data
+
+<section class="page-center">
+    <div class="wizard-card success-card">
+        <div class="stepper">
+            <span>1</span>
+            <span>2</span>
+            <span class="active">3</span>
+        </div>
+
+        <div class="success-icon">✓</div>
+
+        <h1>Solicitud de cita registrada</h1>
+
+        @if (Data.UltimaCitaSolicitada is null)
+        {
+            <p class="muted">No existe una cita reciente para mostrar.</p>
+        }
+        else
+        {
+            var cita = Data.UltimaCitaSolicitada;
+            var paciente = Data.GetPaciente(cita.PacienteId);
+
+            <div class="confirmation-box">
+                <p><strong>Paciente:</strong> @paciente?.NombreCompleto</p>
+                <p><strong>Fecha:</strong> @cita.FechaTexto</p>
+                <p><strong>Servicio:</strong> @cita.Servicio</p>
+                <p><strong>Modalidad:</strong> @cita.Modalidad</p>
+                <p><strong>Dirección:</strong> @cita.DireccionAtencion</p>
+                <p><strong>Estado:</strong> @cita.Estado</p>
+            </div>
+
+            <div class="privacy-banner">
+                <strong>Confirmación segura</strong>
+                <p>
+                    La solicitud queda registrada como pendiente de revisión. Los recordatorios
+                    no deben incluir diagnósticos, tratamientos ni información clínica sensible.
+                </p>
+            </div>
+        }
+
+        <a href="/" class="btn-primary full">Volver al inicio</a>
+    </div>
+</section>
